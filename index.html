@@ -108,6 +108,7 @@ button.p{background:linear-gradient(135deg,#1F6B45,#2E8B57);color:#fff}
 th:first-child{background:#1F6B45;color:#fff}
 tr.t td:first-child{background:#FFF3CF}
 tbody tr:nth-child(even):not(.t) td:first-child{background:#F3F8FD}
+tr.nhom td,tbody tr.nhom td:first-child{background:#D9EBDD;color:#1F5C38;font-weight:700;text-align:left}
 </style></head><body><div id="app"></div><dialog id="dlg"></dialog>
 <script>const CFG={ API:'https://script.google.com/macros/s/AKfycbwusMoYYNZRPFFQxIGDCoMSVtqk1vDWpJ2c6CbDjVaqKOWk1v_IpH9Q6q8Q469_RSH3/exec', CLIENT_ID:'311024266838-jlh1qk4j0df4357tlbkrbj72e7j6gqhh.apps.googleusercontent.com' };
 let token='',role='',who='';
@@ -148,6 +149,20 @@ function table(k){
  }
  const [,,show,total,g]=P[k], cols=show.split(' '), tc=total.split(' '), all=list(k).filter(x=>!fd||x.DOI==fd), rows=[];
  const line=(label,a)=>({t:1,c:cols.map((c,i)=>tc.includes(c)?sum(a,c):i?'':label)});
+ if(k==='DenBu'){
+  SEL.LOAI.forEach((loai,i)=>{
+   const b=all.filter(x=>(x.LOAI===SEL.LOAI[0]?0:1)===i);
+   rows.push({sec:1,c:cols.map((c,j)=>j?'':loai.toUpperCase())});
+   DOI.forEach(d=>{
+    const a=b.filter(x=>x.DOI==d); if(!a.length)return;
+    a.forEach(x=>rows.push({id:x.ID,c:cols.map(c=>tc.includes(c)?n(x[c]):x[c])}));
+    rows.push(line('Tổng đội '+d,a));
+   });
+   rows.push(line('Tổng '+loai,b));
+  });
+  rows.push(line('TỔNG CỘNG',all));
+  return {head:cols.map(c=>L[c]),rows};
+ }
  (g==='VU'?SEL.VU:DOI).forEach(v=>{
   const a=all.filter(x=>x[g]==v).sort((a,b)=>n(a.DOI)-n(b.DOI));
   a.forEach(x=>rows.push({id:x.ID,red:x.TO_DO==='Có',c:cols.map(c=>tc.includes(c)?n(x[c]):x[c])}));
@@ -168,7 +183,7 @@ function render(){
  ${q?'':`<label class="f" style="margin:0;width:120px">Tìm theo đội<select id="fd">${['',...DOI].map(d=>`<option value="${d}"${d==fd?' selected':''}>${d?'Đội '+d:'Tất cả'}</option>`).join('')}</select></label>`}
  ${adm&&tab!=='Tong'&&!q?'<button class="p" onclick="edit()">+ Thêm</button>':''}${adm&&tab==='DuoiChuot'?`<button class="o" onclick="editRate()">Mức: ${fmt(rate())} kg/đuôi</button>`:''}
  <button class="o" onclick="excel()">Xuất Excel tất cả</button><button class="o" onclick="send('load')">Tải lại</button><button class="o" onclick="logout()">Thoát</button></div>
- ${q?admin():`<div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}${q?'</div>':''}
+ ${q?admin():`<div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>r.sec?`<tr class="nhom"><td colspan="${t.head.length}">${esc(r.c[0])}</td></tr>`:`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}${q?'</div>':''}
  <nav class="n">${[['Tong','Tổng hợp'],...Object.keys(P).map(k=>[k,P[k][0]]),...(adm?[['QuanTri','Quản trị']]:[])].map(([k,v])=>`<button data-k="${k}" class="${k===tab?'on':''}" onclick="tab='${k}';render()"><i>${IC[k]}</i>${v}</button>`).join('')}</nav>`;
  const nav=$('nav.n'), on=$('nav.n button.on');
  nav.scrollLeft=nx;
@@ -226,7 +241,7 @@ async function doImport(){
   if(miss.length)throw new Error('Thiếu cột: '+miss.map(c=>L[c]).join(', '));
   let doi='',vu='';const rows=[];
   a.slice(h+1).forEach((r,j)=>{
-   if(r.some(v=>/^\s*tổng/i.test(String(v).normalize('NFC')))||r.every(v=>v===''))return;
+   if(r.some(v=>/^\s*tổng/i.test(String(v).normalize('NFC')))||r.filter(v=>v!=='').length<2)return;
    const o={};cols.forEach((c,i)=>{let v=at[i]<0?'':r[at[i]];if(typeof v==='string'){v=v.trim();if(v==='-')v=''}o[c]=v});
    const bad=m=>{throw new Error('Dòng '+(h+j+2)+': '+m)};
    doi=o.DOI=Number(String(o.DOI||doi).replace(/\D/g,''));if(!DOI.includes(o.DOI))bad('đội không hợp lệ');
