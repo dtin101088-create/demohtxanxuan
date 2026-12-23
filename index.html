@@ -96,14 +96,14 @@ details.c summary{cursor:pointer;font-weight:600}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 th.l,td.l{text-align:left}tr.t{font-weight:700;background:#F1F4EC}tr.red{color:#B3261E}tr[data-id]{cursor:pointer}th:first-child,td:first-child{position:static}
 dialog{width:min(420px,92vw);border:0;border-radius:18px}</style></head><body><div id="app"></div><dialog id="dlg"></dialog>
-<script>const CFG={ API:'https://script.google.com/macros/s/AKfycbwusMoYYNZRPFFQxIGDCoMSVtqk1vDWpJ2c6CbDjVaqKOWk1v_IpH9Q6q8Q469_RSH3/exec', CLIENT_ID:'311024266838-jlh1qk4j0df4357tlbkrbj72e7j6gqhh.apps.googleusercontent.com' };
+<script>const CFG={ API:'DÁN_LINK_WEB_APP_VÀO_ĐÂY', CLIENT_ID:'311024266838-jlh1qk4j0df4357tlbkrbj72e7j6gqhh.apps.googleusercontent.com' };
 let token='',role='',who='';
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){return''}};
 
 const DOI=[1,2,3,4,5];
 const L={DOI:'Đội',KHOAN:'Khoản thu',TEN:'Họ và tên',XU_DONG:'Xứ đồng',GHI_CHU:'Ghi chú',DT_MAU:'Diện tích (mẫu)',DX:'ĐX (kg)',HT:'HT (kg)',CA_NAM:'Cả năm (kg)',TO_DO:'Tô đỏ',LOAI:'Loại',LUA_KG:'Lúa (kg)',DT_M2:'DT (m²)',LY_DO:'Lý do',CHI_TIEU:'Chỉ tiêu (đuôi)',DA_NOP:'Đã nộp (đuôi)',THUA:'Thừa',THIEU:'Thiếu',THU:'HTX thu (kg)',TRA:'HTX trả (kg)',VU:'Vụ',PVSX:'PVSX (kg)',TL:'TL (kg)',SO_LUA:'Số lúa (kg)',KG_MOI_DUOI:'Kg lúa mỗi đuôi'};
-const SEL={DOI:DOI,KHOAN:['Sản lượng khoán','Trổ nước trạm Q.An','Mương tự chảy BB'],LOAI:['Mương tự chảy','Đền bù khác'],VU:['Đông xuân','Hè Thu'],TO_DO:['','Có']};
-const TEXT=['TEN','XU_DONG','GHI_CHU','LY_DO'];
+const SEL={DOI:DOI,KHOAN:[],LOAI:['Mương tự chảy','Đền bù khác'],VU:['Đông xuân','Hè Thu'],TO_DO:['','Có']};
+const TEXT=['TEN','XU_DONG','GHI_CHU','LY_DO','EMAIL','HO_TEN','TEN_KHOAN'];
 // [tên tab, cột nhập, cột hiển thị, cột cộng, cột nhóm]
 const P={
  ThuKhoan:['Thu các khoản','DOI KHOAN DT_MAU DX HT','DOI KHOAN DT_MAU CA_NAM DX HT','DT_MAU CA_NAM DX HT','DOI'],
@@ -114,7 +114,7 @@ const P={
  DuoiChuot:['Đuôi chuột','DOI CHI_TIEU DA_NOP GHI_CHU','DOI CHI_TIEU DA_NOP THUA THIEU THU TRA GHI_CHU','CHI_TIEU DA_NOP THUA THIEU THU TRA','DOI'],
  DinhMuc:['Định mức','VU DOI PVSX TL','VU DOI SO_LUA PVSX TL','SO_LUA PVSX TL','VU']
 };
-let D,tab='Tong',year=new Date().getFullYear();
+let D,fd='',tab='Tong',year=new Date().getFullYear();
 const $=s=>document.querySelector(s), n=v=>Number(v)||0, r4=v=>Math.round(v*10000)/10000;
 const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=v=>typeof v==='number'?v.toLocaleString('vi-VN',{maximumFractionDigits:4}):esc(v);
@@ -131,30 +131,34 @@ function table(k){
  if(k==='Tong'){
   const C=[['Thu: các khoản','ThuKhoan','CA_NAM'],['Thu: mô hình','MoHinh','CA_NAM'],['Thu: đấu khoán','DauKhoan','CA_NAM'],['Thu: đuôi chuột','DuoiChuot','THU'],['Trả: đền bù','DenBu','LUA_KG'],['Trả: đuôi chuột','DuoiChuot','TRA'],['Trạm tưới','TramTuoi','CA_NAM'],['Định mức','DinhMuc','SO_LUA']];
   const row=(name,f)=>{const v=C.map(c=>sum(list(c[1]).filter(f),c[2]));return[name,...v,r4(v[0]+v[1]+v[2]+v[3]),r4(v[4]+v[5])]};
-  return {head:['Đội',...C.map(c=>c[0]+' (kg)'),'Tổng HTX thu','Tổng HTX trả'],rows:[...DOI.map(d=>({c:row(d,x=>x.DOI==d)})),{c:row('TỔNG',()=>true),t:1}]};
+  return {head:['Đội',...C.map(c=>c[0]+' (kg)'),'Tổng HTX thu','Tổng HTX trả'],rows:[...DOI.filter(d=>!fd||d==fd).map(d=>({c:row(d,x=>x.DOI==d)})),...(fd?[]:[{c:row('TỔNG',()=>true),t:1}])]};
  }
- const [,,show,total,g]=P[k], cols=show.split(' '), tc=total.split(' '), all=list(k), rows=[];
+ const [,,show,total,g]=P[k], cols=show.split(' '), tc=total.split(' '), all=list(k).filter(x=>!fd||x.DOI==fd), rows=[];
  const line=(label,a)=>({t:1,c:cols.map((c,i)=>tc.includes(c)?sum(a,c):i?'':label)});
  (g==='VU'?SEL.VU:DOI).forEach(v=>{
   const a=all.filter(x=>x[g]==v).sort((a,b)=>n(a.DOI)-n(b.DOI));
   a.forEach(x=>rows.push({id:x.ID,red:x.TO_DO==='Có',c:cols.map(c=>tc.includes(c)?n(x[c]):x[c])}));
+  if(fd&&!a.length&&g!=='VU')return;
   rows.push(line('Tổng '+(g==='VU'?v:'đội '+v),a));
  });
- if(g!=='VU')rows.push(line('TỔNG CỘNG',all));
+ if(g!=='VU'&&(!fd||!rows.length))rows.push(line('TỔNG CỘNG',all));
  return {head:cols.map(c=>L[c]),rows};
 }
 function render(){
- const t=table(tab), adm=role==='QUAN_TRI', name=tab==='Tong'?'Tổng hợp':P[tab][0];
+ const adm=role==='QUAN_TRI', q=tab==='QuanTri'&&adm, t=q?null:table(tab), name=q?'Quản trị':tab==='Tong'?'Tổng hợp':P[tab][0];
+ SEL.KHOAN=D.KhoanThu.map(k=>k.TEN_KHOAN);
  $('#app').innerHTML=`<div class="hero">${'<h1>Thu trả · '+name+'</h1>'}<div class="m">HTX NN An Xuân · ${esc(who)}</div></div>
- <div class="b" style="margin-top:-40px;position:relative"><div class="c bar"><label class="f" style="margin:0;width:110px">Năm<input id="y" type="number" value="${year}"></label>
- ${adm&&tab!=='Tong'?'<button class="p" onclick="edit()">+ Thêm</button>':''}${adm&&tab==='DuoiChuot'?`<button class="o" onclick="editRate()">Mức: ${fmt(rate())} kg/đuôi</button>`:''}
+ <div class="b" style="margin-top:-40px;position:relative"><div class="c bar"><label class="f" style="margin:0;width:110px">Năm<select id="y">${years().map(y=>`<option${y==year?' selected':''}>${y}</option>`).join('')}</select></label>
+ ${q?'':`<label class="f" style="margin:0;width:120px">Tìm theo đội<select id="fd">${['',...DOI].map(d=>`<option value="${d}"${d==fd?' selected':''}>${d?'Đội '+d:'Tất cả'}</option>`).join('')}</select></label>`}
+ ${adm&&tab!=='Tong'&&!q?'<button class="p" onclick="edit()">+ Thêm</button>':''}${adm&&tab==='DuoiChuot'?`<button class="o" onclick="editRate()">Mức: ${fmt(rate())} kg/đuôi</button>`:''}
  <button class="o" onclick="excel()">Xuất Excel tất cả</button><button class="o" onclick="send('load')">Tải lại</button><button class="o" onclick="logout()">Thoát</button></div>
- <div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>
- <nav class="n">${[['Tong','Tổng hợp'],...Object.keys(P).map(k=>[k,P[k][0]])].map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}</nav>`;
+ ${q?admin():`<div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}${q?'</div>':''}
+ <nav class="n">${[['Tong','Tổng hợp'],...Object.keys(P).map(k=>[k,P[k][0]]),...(adm?[['QuanTri','Quản trị']]:[])].map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}</nav>`;
  $('#y').onchange=e=>{year=n(e.target.value);render()};
+ if($('#fd'))$('#fd').onchange=e=>{fd=e.target.value;render()};
 }
 function form(name,cols,old){
- $('#dlg').innerHTML=`<form>${cols.map(c=>`<label>${L[c]}${SEL[c]?`<select name="${c}">${SEL[c].map(o=>`<option${o==old[c]?' selected':''}>${o}</option>`).join('')}</select>`:`<input name="${c}" ${TEXT.includes(c)?'':'type="number" step="any" min="0"'} value="${esc(old[c])}">`}</label>`).join('')}
+ $('#dlg').innerHTML=`<form>${cols.map(c=>`<label>${L[c]}${SEL[c]?`<select name="${c}">${[...new Set([...SEL[c],...(c==='KHOAN'&&old[c]?[old[c]]:[])])].map(o=>`<option${o==old[c]?' selected':''}>${o}</option>`).join('')}</select>`:`<input name="${c}" ${TEXT.includes(c)?'':'type="number" step="any" min="0"'} value="${esc(old[c])}">`}</label>`).join('')}
  <div class="bar"><button class="p">Lưu</button><button class="o" type="button" onclick="dlg.close()">Đóng</button>${old.ID&&name!=='MucGia'?'<button class="o er" type="button" id="x">Xoá</button>':''}</div></form>`;
  $('#dlg form').onsubmit=e=>{e.preventDefault();const o={ID:old.ID||'',NAM:year};new FormData(e.target).forEach((v,c)=>o[c]=v===''||TEXT.includes(c)||isNaN(v)?v:Number(v));dlg.close();send('save',name,o)};
  if($('#x'))$('#x').onclick=()=>{if(confirm('Xoá dòng này?')){dlg.close();send('del',name,old)}};
@@ -164,9 +168,54 @@ const dlg=$('#dlg');
 function edit(id){form(tab,P[tab][1].split(' '),D[tab].find(x=>x.ID===id)||{})}
 function editRate(){form('MucGia',['KG_MOI_DUOI'],D.MucGia.find(x=>x.NAM==year)||{KG_MOI_DUOI:0.2})}
 function excel(){
- const wb=XLSX.utils.book_new();
+ const wb=XLSX.utils.book_new(), keep=fd;fd='';
  ['Tong',...Object.keys(P)].forEach(k=>{const t=table(k);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([t.head,...t.rows.map(r=>r.c)]),k==='Tong'?'Tổng hợp':P[k][0])});
- XLSX.writeFile(wb,'Thu_tra_'+year+'.xlsx');
+ fd=keep;XLSX.writeFile(wb,'Thu_tra_'+year+'.xlsx');
+}
+
+// ----- Quản trị -----
+const AC=['EMAIL','HO_TEN','VAI_TRO','DOI_ID','TRANG_THAI'];
+Object.assign(L,{NAM:'Năm',EMAIL:'Email',HO_TEN:'Họ tên',VAI_TRO:'Vai trò',DOI_ID:'Đội',TRANG_THAI:'Trạng thái',TEN_KHOAN:'Tên khoản thu'});
+Object.assign(SEL,{VAI_TRO:['CAN_BO','DOI_TRUONG','QUAN_TRI'],DOI_ID:['',...DOI],TRANG_THAI:['Đang hoạt động','Khoá']});
+const years=()=>[...new Set([new Date().getFullYear(),year,...Object.keys(D).flatMap(k=>k==='TaiKhoan'||k==='KhoanThu'?[]:D[k].map(x=>Number(x.NAM)))].filter(Boolean))].sort((a,b)=>b-a);
+function nam(i){const x=D.DanhSachNam[i]||{NAM:year+1};form('DanhSachNam',['NAM'],x)}
+function admin(){
+ const card=(title,add,items)=>`<div class="c"><div class="bar"><b style="flex:1">${title}</b><button class="p" onclick="${add}">+ Thêm</button></div>${items}</div>`;
+ const item=(text,fn)=>`<div class="bar" style="border-top:1px solid #C5D3E0;padding:8px 0;cursor:pointer;overflow-wrap:anywhere" onclick="${fn}">${text}</div>`;
+ return card('Năm','nam(-1)',D.DanhSachNam.map((x,i)=>item(esc(x.NAM),`nam(${i})`)).join(''))
+ +card('Tài khoản','acc(-1)',D.TaiKhoan.map((a,i)=>item(`<div><b>${esc(a.HO_TEN)}</b><br>${esc(a.EMAIL)} · ${esc(a.VAI_TRO)} · ${esc(a.TRANG_THAI)}</div>`,`acc(${i})`)).join(''))
+ +card('Khoản thu','khoan(-1)',D.KhoanThu.map((k,i)=>item(esc(k.TEN_KHOAN),`khoan(${i})`)).join(''))
+ +`<div class="c"><b>Nhập từ Excel (năm ${year})</b><label class="f">Tab cần nhập<select id="it">${Object.keys(P).map(k=>`<option value="${k}">${P[k][0]}</option>`).join('')}</select></label>
+ <button class="o" onclick="sample($('#it').value)">Tải file mẫu</button><label class="f">Chọn file<input id="if" type="file" accept=".xlsx,.xls,.csv"></label>
+ <label class="f"><input id="rp" type="checkbox" style="width:auto"> Thay toàn bộ dữ liệu năm ${year} của tab này</label><button class="p" onclick="doImport()">Tải lên</button></div>`;
+}
+function acc(i){const a=D.TaiKhoan[i]||{};form('TaiKhoan',AC,Object.assign({},a,{ID:a.EMAIL||''}))}
+function khoan(i){form('KhoanThu',['TEN_KHOAN'],D.KhoanThu[i]||{})}
+function sample(k){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([P[k][1].split(' ').map(c=>L[c])]),P[k][0]);XLSX.writeFile(wb,'Mau_'+k+'.xlsx')}
+async function doImport(){
+ const k=$('#it').value, f=$('#if').files[0], replace=$('#rp').checked;
+ if(!f)return alert('Chưa chọn file');
+ try{
+  const wb=XLSX.read(await f.arrayBuffer()), norm=s=>String(s).trim().toLowerCase().normalize('NFC');
+  const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.includes(P[k][0])?P[k][0]:wb.SheetNames[0]],{header:1,defval:''});
+  const cols=P[k][1].split(' '), h=a.findIndex(r=>r.some(v=>norm(v)===norm(L.DOI)));
+  if(h<0)throw new Error('Không thấy cột "Đội". Hãy dùng file mẫu.');
+  const at=cols.map(c=>a[h].findIndex(v=>norm(v)===norm(L[c])));
+  const miss=cols.filter((c,i)=>at[i]<0&&!['GHI_CHU','TO_DO'].includes(c));
+  if(miss.length)throw new Error('Thiếu cột: '+miss.map(c=>L[c]).join(', '));
+  let doi='',vu='';const rows=[];
+  a.slice(h+1).forEach((r,j)=>{
+   if(r.some(v=>/^\s*tổng/i.test(String(v).normalize('NFC')))||r.every(v=>v===''))return;
+   const o={};cols.forEach((c,i)=>{let v=at[i]<0?'':r[at[i]];if(typeof v==='string'){v=v.trim();if(v==='-')v=''}o[c]=v});
+   const bad=m=>{throw new Error('Dòng '+(h+j+2)+': '+m)};
+   doi=o.DOI=Number(String(o.DOI||doi).replace(/\D/g,''));if(!DOI.includes(o.DOI))bad('đội không hợp lệ');
+   if('VU' in o){vu=o.VU=o.VU||vu;if(!SEL.VU.includes(o.VU))bad('vụ phải là Đông xuân hoặc Hè Thu')}
+   cols.forEach(c=>{if(!TEXT.includes(c)&&!SEL[c]&&o[c]!==''){o[c]=Number(o[c]);if(isNaN(o[c]))bad(L[c]+' không phải số')}});
+   rows.push(o);
+  });
+  if(!rows.length)throw new Error('File không có dữ liệu');
+  if(confirm(`${replace?'THAY dữ liệu':'Thêm vào'} "${P[k][0]}" năm ${year}: ${rows.length} dòng?`))send('import',k,{year,replace,rows});
+ }catch(e){alert(e.message)}
 }
 async function send(action,name,data){
  $('#app').style.opacity=.5;
