@@ -143,8 +143,8 @@ const sum=(a,c)=>r4(a.reduce((t,x)=>t+n(x[c]),0));
 // Một bảng dùng chung cho màn hình và Excel
 function table(k){
  if(k==='Tong'){
-  const C=[['Thu: các khoản','ThuKhoan','CA_NAM'],['Thu: mô hình','MoHinh','CA_NAM'],['Thu: đấu khoán','DauKhoan','CA_NAM'],['Thu: đuôi chuột','DuoiChuot','THU'],['Trả: đền bù','DenBu','LUA_KG'],['Trả: đuôi chuột','DuoiChuot','TRA'],['Trạm tưới','TramTuoi','CA_NAM'],['Định mức','DinhMuc','SO_LUA']];
-  const row=(name,f)=>{const v=C.map(c=>sum(list(c[1]).filter(f),c[2]));return[name,...v,r4(v[0]+v[1]+v[2]+v[3]),r4(v[4]+v[5])]};
+  const C=[['Thu: các khoản','ThuKhoan','CA_NAM'],['Thu: mô hình','MoHinh','CA_NAM'],['Thu: đấu khoán','DauKhoan','CA_NAM'],['Thu: đuôi chuột','DuoiChuot','THU'],['Trả: đền bù','DenBu','LUA_KG'],['Trả: đuôi chuột','DuoiChuot','TRA'],['Trả: định mức','DinhMuc','SO_LUA'],['Trạm tưới','TramTuoi','CA_NAM']];
+  const row=(name,f)=>{const v=C.map(c=>sum(list(c[1]).filter(f),c[2]));return[name,...v,r4(v[0]+v[1]+v[2]+v[3]),r4(v[4]+v[5]+v[6])]};
   return {head:['Đội',...C.map(c=>c[0]+' (kg)'),'Tổng HTX thu','Tổng HTX trả'],rows:[...DOI.filter(d=>!fd||d==fd).map(d=>({c:row(d,x=>x.DOI==d)})),...(fd?[]:[{c:row('TỔNG',()=>true),t:1}])]};
  }
  const [,,show,total,g]=P[k], cols=show.split(' '), tc=total.split(' '), all=list(k).filter(x=>!fd||x.DOI==fd), rows=[];
