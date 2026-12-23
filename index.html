@@ -128,7 +128,7 @@ const P={
  DuoiChuot:['Đuôi chuột','DOI CHI_TIEU DA_NOP GHI_CHU','DOI CHI_TIEU DA_NOP THUA THIEU THU TRA GHI_CHU','CHI_TIEU DA_NOP THUA THIEU THU TRA','DOI'],
  DinhMuc:['Định mức','VU DOI PVSX TL','VU DOI SO_LUA PVSX TL','SO_LUA PVSX TL','VU']
 };
-let D,fd='',tab='Tong',year=new Date().getFullYear();
+let D,fd='',fl='',tab='Tong',year=new Date().getFullYear();
 const $=s=>document.querySelector(s), n=v=>Number(v)||0, r4=v=>Math.round(v*10000)/10000;
 const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=v=>typeof v==='number'?v.toLocaleString('vi-VN',{maximumFractionDigits:4}):esc(v);
@@ -151,6 +151,7 @@ function table(k){
  const line=(label,a)=>({t:1,c:cols.map((c,i)=>tc.includes(c)?sum(a,c):i?'':label)});
  if(k==='DenBu'){
   SEL.LOAI.forEach((loai,i)=>{
+   if(fl&&fl!==loai)return;
    const b=all.filter(x=>(x.LOAI===SEL.LOAI[0]?0:1)===i);
    rows.push({sec:1,c:cols.map((c,j)=>j?'':loai.toUpperCase())});
    DOI.forEach(d=>{
@@ -160,7 +161,7 @@ function table(k){
    });
    rows.push(line('Tổng '+loai,b));
   });
-  rows.push(line('TỔNG CỘNG',all));
+  if(!fl)rows.push(line('TỔNG CỘNG',all));
   return {head:cols.map(c=>L[c]),rows};
  }
  (g==='VU'?SEL.VU:DOI).forEach(v=>{
@@ -181,6 +182,7 @@ function render(){
  $('#app').innerHTML=`<div class="hero">${'<h1>Thu trả · '+name+'</h1>'}<div class="m">HTX NN An Xuân · ${esc(who)}</div></div>
  <div class="b" style="margin-top:-40px;position:relative"><div class="c bar"><label class="f" style="margin:0;width:110px">Năm<select id="y">${years().map(y=>`<option${y==year?' selected':''}>${y}</option>`).join('')}</select></label>
  ${q?'':`<label class="f" style="margin:0;width:120px">Tìm theo đội<select id="fd">${['',...DOI].map(d=>`<option value="${d}"${d==fd?' selected':''}>${d?'Đội '+d:'Tất cả'}</option>`).join('')}</select></label>`}
+ ${tab==='DenBu'?`<label class="f" style="margin:0;width:170px">Loại<select id="fl">${['',...SEL.LOAI].map(x=>`<option value="${x}"${x===fl?' selected':''}>${x||'Tất cả'}</option>`).join('')}</select></label>`:''}
  ${adm&&tab!=='Tong'&&!q?'<button class="p" onclick="edit()">+ Thêm</button>':''}${adm&&tab==='DuoiChuot'?`<button class="o" onclick="editRate()">Mức: ${fmt(rate())} kg/đuôi</button>`:''}
  <button class="o" onclick="excel()">Xuất Excel tất cả</button><button class="o" onclick="send('load')">Tải lại</button><button class="o" onclick="logout()">Thoát</button></div>
  ${q?admin():`<div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>r.sec?`<tr class="nhom"><td colspan="${t.head.length}">${esc(r.c[0])}</td></tr>`:`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}${q?'</div>':''}
@@ -192,6 +194,7 @@ function render(){
  scrollTo(0,py);
  $('#y').onchange=e=>{year=n(e.target.value);render()};
  if($('#fd'))$('#fd').onchange=e=>{fd=e.target.value;render()};
+ if($('#fl'))$('#fl').onchange=e=>{fl=e.target.value;render()};
 }
 function form(name,cols,old){
  $('#dlg').innerHTML=`<form>${cols.map(c=>`<label>${L[c]}${SEL[c]?`<select name="${c}">${[...new Set([...SEL[c],...(c==='KHOAN'&&old[c]?[old[c]]:[])])].map(o=>`<option${o==old[c]?' selected':''}>${o}</option>`).join('')}</select>`:`<input name="${c}" ${TEXT.includes(c)?'':'type="number" step="any" min="0"'} value="${esc(old[c])}">`}</label>`).join('')}
@@ -201,12 +204,12 @@ function form(name,cols,old){
  dlg.showModal();
 }
 const dlg=$('#dlg');
-function edit(id){form(tab,P[tab][1].split(' '),D[tab].find(x=>x.ID===id)||{})}
+function edit(id){form(tab,P[tab][1].split(' '),D[tab].find(x=>x.ID===id)||(tab==='DenBu'&&fl?{LOAI:fl}:{}))}
 function editRate(){form('MucGia',['KG_MOI_DUOI'],D.MucGia.find(x=>x.NAM==year)||{KG_MOI_DUOI:0.2})}
 function excel(){
- const wb=XLSX.utils.book_new(), keep=fd;fd='';
+ const wb=XLSX.utils.book_new(), keep=fd, keepL=fl;fd=fl='';
  ['Tong',...Object.keys(P)].forEach(k=>{const t=table(k);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([t.head,...t.rows.map(r=>r.c)]),k==='Tong'?'Tổng hợp':P[k][0])});
- fd=keep;XLSX.writeFile(wb,'Thu_tra_'+year+'.xlsx');
+ fd=keep;fl=keepL;XLSX.writeFile(wb,'Thu_tra_'+year+'.xlsx');
 }
 
 // ----- Quản trị -----
