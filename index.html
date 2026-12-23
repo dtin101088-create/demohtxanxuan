@@ -95,7 +95,17 @@ details.c summary{cursor:pointer;font-weight:600}
 #app{max-width:900px}.n{overflow-x:auto}.n button{min-width:76px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 th.l,td.l{text-align:left}tr.t{font-weight:700;background:#F1F4EC}tr.red{color:#B3261E}tr[data-id]{cursor:pointer}th:first-child,td:first-child{position:static}
-dialog{width:min(420px,92vw);border:0;border-radius:18px}</style></head><body><div id="app"></div><dialog id="dlg"></dialog>
+dialog{width:min(420px,92vw);border:0;border-radius:18px}
+body{background:linear-gradient(180deg,#DCEAF7,#EEF5FB);background-attachment:fixed}
+.hero{background:linear-gradient(135deg,#1F6B45,#2E8B8B);color:#fff;border-radius:0 0 28px 28px}.hero h1,.hero .m{color:#fff}
+.c{border-radius:18px;border:1px solid #D5E2EF;box-shadow:0 6px 18px rgba(30,70,110,.10)}
+.tw{border-radius:16px;box-shadow:0 6px 18px rgba(30,70,110,.10);background:#fff}
+th{background:#1F6B45;color:#fff}tbody tr:nth-child(even){background:#F3F8FD}tr.t,tbody tr.t:nth-child(even){background:#FFF3CF}
+nav.n{justify-content:flex-start;background:#fff;box-shadow:0 -4px 18px rgba(30,70,110,.14)}
+nav.n button{flex:0 0 auto;min-width:82px;border-radius:14px;font-size:12px}nav.n button i{display:block;font-style:normal;font-size:22px}
+nav.n button.on{background:#1F6B45;color:#fff}
+button.p{background:linear-gradient(135deg,#1F6B45,#2E8B57);color:#fff}
+</style></head><body><div id="app"></div><dialog id="dlg"></dialog>
 <script>const CFG={ API:'https://script.google.com/macros/s/AKfycbwusMoYYNZRPFFQxIGDCoMSVtqk1vDWpJ2c6CbDjVaqKOWk1v_IpH9Q6q8Q469_RSH3/exec', CLIENT_ID:'311024266838-jlh1qk4j0df4357tlbkrbj72e7j6gqhh.apps.googleusercontent.com' };
 let token='',role='',who='';
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){return''}};
@@ -145,6 +155,9 @@ function table(k){
  return {head:cols.map(c=>L[c]),rows};
 }
 function render(){
+ const nx=$('nav.n')?$('nav.n').scrollLeft:0, same=$('nav.n button.on')&&$('nav.n button.on').dataset.k===tab;
+ const tx=same&&$('.tw')?$('.tw').scrollLeft:0, py=same?scrollY:0;
+ store('tt_tab',tab);
  const adm=role==='QUAN_TRI', q=tab==='QuanTri'&&adm, t=q?null:table(tab), name=q?'Quản trị':tab==='Tong'?'Tổng hợp':P[tab][0];
  SEL.KHOAN=D.KhoanThu.map(k=>k.TEN_KHOAN);
  $('#app').innerHTML=`<div class="hero">${'<h1>Thu trả · '+name+'</h1>'}<div class="m">HTX NN An Xuân · ${esc(who)}</div></div>
@@ -153,7 +166,12 @@ function render(){
  ${adm&&tab!=='Tong'&&!q?'<button class="p" onclick="edit()">+ Thêm</button>':''}${adm&&tab==='DuoiChuot'?`<button class="o" onclick="editRate()">Mức: ${fmt(rate())} kg/đuôi</button>`:''}
  <button class="o" onclick="excel()">Xuất Excel tất cả</button><button class="o" onclick="send('load')">Tải lại</button><button class="o" onclick="logout()">Thoát</button></div>
  ${q?admin():`<div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}${q?'</div>':''}
- <nav class="n">${[['Tong','Tổng hợp'],...Object.keys(P).map(k=>[k,P[k][0]]),...(adm?[['QuanTri','Quản trị']]:[])].map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}</nav>`;
+ <nav class="n">${[['Tong','Tổng hợp'],...Object.keys(P).map(k=>[k,P[k][0]]),...(adm?[['QuanTri','Quản trị']]:[])].map(([k,v])=>`<button data-k="${k}" class="${k===tab?'on':''}" onclick="tab='${k}';render()"><i>${IC[k]}</i>${v}</button>`).join('')}</nav>`;
+ const nav=$('nav.n'), on=$('nav.n button.on');
+ nav.scrollLeft=nx;
+ if(on){const l=on.offsetLeft-nav.offsetLeft, r=l+on.offsetWidth;if(l<nav.scrollLeft)nav.scrollLeft=l-8;else if(r>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=r-nav.clientWidth+8}
+ if($('.tw'))$('.tw').scrollLeft=tx;
+ scrollTo(0,py);
  $('#y').onchange=e=>{year=n(e.target.value);render()};
  if($('#fd'))$('#fd').onchange=e=>{fd=e.target.value;render()};
 }
@@ -240,6 +258,8 @@ function draw(){
  google.accounts.id.initialize({client_id:CFG.CLIENT_ID,callback:r=>{token=r.credential;store('tt_tok',token);send('load')}});
  google.accounts.id.renderButton($('#g'),{theme:'filled_blue',size:'large',locale:'vi',width:280});
 }
+const IC={Tong:'📊',ThuKhoan:'🌾',MoHinh:'🐟',DauKhoan:'🤝',DenBu:'💰',TramTuoi:'💧',DuoiChuot:'🐀',DinhMuc:'📐',QuanTri:'⚙️'};
+tab=store('tt_tab')||'Tong';if(!IC[tab])tab='Tong';
 token=store('tt_tok');
 if(token)send('load');else login();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
