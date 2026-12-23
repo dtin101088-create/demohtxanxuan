@@ -184,7 +184,7 @@ function render(){
  ${q?'':`<label class="f" style="margin:0;width:120px">Tìm theo đội<select id="fd">${['',...DOI].map(d=>`<option value="${d}"${d==fd?' selected':''}>${d?'Đội '+d:'Tất cả'}</option>`).join('')}</select></label>`}
  ${tab==='DenBu'?`<label class="f" style="margin:0;width:170px">Loại<select id="fl">${['',...SEL.LOAI].map(x=>`<option value="${x}"${x===fl?' selected':''}>${x||'Tất cả'}</option>`).join('')}</select></label>`:''}
  ${adm&&tab!=='Tong'&&!q?'<button class="p" onclick="edit()">+ Thêm</button>':''}${adm&&tab==='DuoiChuot'?`<button class="o" onclick="editRate()">Mức: ${fmt(rate())} kg/đuôi</button>`:''}
- <button class="o" onclick="excel()">Xuất Excel tất cả</button><button class="o" onclick="send('load')">Tải lại</button><button class="o" onclick="logout()">Thoát</button></div>
+ ${q?'':'<button class="o" onclick="excel()">Xuất Excel</button>'}<button class="o" onclick="send('load')">Tải lại</button><button class="o" onclick="logout()">Thoát</button></div>
  ${q?admin():`<div class="tw"><table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${t.rows.map(r=>r.sec?`<tr class="nhom"><td colspan="${t.head.length}">${esc(r.c[0])}</td></tr>`:`<tr class="${r.t?'t':''} ${r.red?'red':''}" ${adm&&r.id?`data-id="${esc(r.id)}" onclick="edit(this.dataset.id)"`:''}>${r.c.map(v=>`<td class="${typeof v==='number'?'':'l'}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}${q?'</div>':''}
  <nav class="n">${[['Tong','Tổng hợp'],...Object.keys(P).map(k=>[k,P[k][0]]),...(adm?[['QuanTri','Quản trị']]:[])].map(([k,v])=>`<button data-k="${k}" class="${k===tab?'on':''}" onclick="tab='${k}';render()"><i>${IC[k]}</i>${v}</button>`).join('')}</nav>`;
  const nav=$('nav.n'), on=$('nav.n button.on');
@@ -207,9 +207,9 @@ const dlg=$('#dlg');
 function edit(id){form(tab,P[tab][1].split(' '),D[tab].find(x=>x.ID===id)||(tab==='DenBu'&&fl?{LOAI:fl}:{}))}
 function editRate(){form('MucGia',['KG_MOI_DUOI'],D.MucGia.find(x=>x.NAM==year)||{KG_MOI_DUOI:0.2})}
 function excel(){
- const wb=XLSX.utils.book_new(), keep=fd, keepL=fl;fd=fl='';
- ['Tong',...Object.keys(P)].forEach(k=>{const t=table(k);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([t.head,...t.rows.map(r=>r.c)]),k==='Tong'?'Tổng hợp':P[k][0])});
- fd=keep;fl=keepL;XLSX.writeFile(wb,'Thu_tra_'+year+'.xlsx');
+ const t=table(tab), name=tab==='Tong'?'Tổng hợp':P[tab][0], wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([t.head,...t.rows.map(r=>r.c)]),name);
+ XLSX.writeFile(wb,[name,year,fd?'Đội '+fd:'',tab==='DenBu'?fl:''].filter(Boolean).join(' - ')+'.xlsx');
 }
 
 // ----- Quản trị -----
